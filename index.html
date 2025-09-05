@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>App de Ponche — Android Friendly (PWA)</title>
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <style>
+    :root{
+      --bg:#0b1020; --card:#121836; --text:#ffffff; --muted:#e0e6ff; --accent:#7cf8ff;
+      --green:#00e39f; --red:#ff4d6d; --focus:#5aa3ff;
+      --radius:18px; --gap:28px; --touch:64px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(160deg,#0b1020 0%,#11172f 60%,#0b1020 100%);color:var(--text);font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;font-size:18px}
+    header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,rgba(11,16,32,.96),rgba(11,16,32,.7));backdrop-filter:blur(6px);border-bottom:1px solid rgba(126,136,255,.2)}
+    .bar{max-width:1200px;margin:0 auto;padding:16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+    h1{margin:0;font-size:24px;font-weight:800}
+
+    .container{max-width:1200px;margin:0 auto;padding:20px}
+    .toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+    .btn{position:relative;height:var(--touch);min-width:56px;padding:0 20px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background: radial-gradient(120% 120% at 0% 0%, rgba(255,255,255,.07), transparent), linear-gradient(180deg,#1b235a,#0e163f);color:var(--text);font-weight:800;font-size:18px;letter-spacing:.2px;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08);transition:transform .12s ease, box-shadow .2s ease, filter .2s ease, background .3s ease}
+    .btn:hover{ transform:translateY(-1px); box-shadow:0 12px 28px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.1); filter:saturate(1.08) }
+    .btn:active{ transform:translateY(0); box-shadow:0 6px 16px rgba(0,0,0,.35) }
+    .btn.primary{ background:linear-gradient(180deg,#3d6bff,#1f2f85); border-color:rgba(124,168,255,.55); box-shadow:0 8px 22px rgba(61,107,255,.35), inset 0 1px 0 rgba(255,255,255,.1) }
+    .btn.success{ background:linear-gradient(180deg,#00e39f,#0a7b5f); border-color:rgba(0,227,159,.55); box-shadow:0 8px 22px rgba(0,227,159,.35), inset 0 1px 0 rgba(255,255,255,.1) }
+    .btn.warn{ background:linear-gradient(180deg,#ffd166,#b38700); color:#1a1200; border-color:rgba(255,209,102,.6); box-shadow:0 8px 22px rgba(255,209,102,.35), inset 0 1px 0 rgba(255,255,255,.25) }
+    .btn.danger{ background:linear-gradient(180deg,#ff5b7c,#7a1030); border-color:rgba(255,91,124,.6); box-shadow:0 8px 22px rgba(255,91,124,.35), inset 0 1px 0 rgba(255,255,255,.1) }
+
+    #search{height:var(--touch);padding:0 14px;border-radius:14px;border:2px solid rgba(142,160,255,.35);background:#0e1a3d;color:var(--text);font-size:18px;width:320px;max-width:100%}
+
+    .tabs{display:flex;gap:8px;flex-wrap:wrap}
+    .tab{ height:var(--touch); padding:0 18px; border-radius:999px; border:1px solid rgba(255,255,255,.2); color:var(--text); background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); backdrop-filter:blur(4px); cursor:pointer; font-weight:800; transition:all .2s ease }
+    .tab:hover{ filter:saturate(1.1); transform:translateY(-1px) }
+    .tab.active{ background:linear-gradient(180deg,#3d6bff,#1f2f85); border-color:rgba(124,168,255,.65); box-shadow:0 8px 22px rgba(61,107,255,.35) }
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:32px}
+    details.card{background:linear-gradient(180deg,rgba(18,24,54,.95),rgba(9,12,32,.95));border:2px solid rgba(142,160,255,.35);border-radius:var(--radius);overflow:hidden;transition:box-shadow .2s,border-color .2s}
+    details.card.green{border-color:rgba(0,227,159,.6); box-shadow:0 0 0 4px rgba(0,227,159,.15), 0 0 32px rgba(0,227,159,.25)}
+    details.card.red{border-color:rgba(255,77,109,.6); box-shadow:0 0 0 4px rgba(255,77,109,.15), 0 0 32px rgba(0,227,159,.25)}
+
+    summary{list-style:none;display:flex;align-items:center;gap:16px;padding:16px;cursor:pointer}
+    summary::-webkit-details-marker{display:none}
+    .avatar{width:92px;height:92px;border-radius:50%;object-fit:cover;border:3px solid rgba(142,160,255,.45)}
+    .name{font-size:24px;font-weight:900;letter-spacing:.2px}
+    .badge{margin-left:auto;padding:8px 12px;border-radius:999px;background:#0e1a3d;border:2px solid rgba(255,255,255,.25);font-size:16px;color:#fff}
+    .light{width:22px;height:22px;border-radius:50%;border:2px solid #0002;box-shadow:0 0 18px 6px transparent}
+    .light.green{background:var(--green); box-shadow:0 0 14px 6px rgba(0,227,159,.45)}
+    .light.red{background:var(--red); box-shadow:0 0 14px 6px rgba(255,77,109,.45)}
+
+    .details{padding:0 16px 16px 16px}
+    .meta{font-size:16px;color:rgba(255,255,255,.92);margin-top:-4px}
+    .ops{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+    .chip{font-size:16px;padding:8px 12px;border-radius:12px;background:#0e1a3d;border:1px solid rgba(142,160,255,.35)}
+
+    .empty{opacity:.8;text-align:center;padding:30px;border:2px dashed rgba(142,160,255,.35);border-radius:14px}
+
+    dialog{border:2px solid rgba(142,160,255,.35);border-radius:18px;background:linear-gradient(180deg,#0c1230,#090f2a);color:var(--text);max-width:760px;width:clamp(340px,90vw,760px)}
+    dialog::backdrop{background:rgba(2,6,20,.6);backdrop-filter:blur(2px)}
+    .modal-header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(142,160,255,.3);padding:14px 16px}
+    .modal-body{padding:16px;display:grid;gap:12px}
+    label{font-size:14px;opacity:.9}
+    input,textarea,select{height:var(--touch);padding:0 14px;border-radius:14px;border:2px solid rgba(142,160,255,.35);background:#0e1a3d;color:var(--text);font-size:18px}
+    input[type='time']{font-variant-numeric:tabular-nums}
+    input[type='file']{padding:10px;height:auto}
+    textarea{min-height:120px;padding:12px 14px}
+    .modal-actions{display:flex;gap:12px;justify-content:flex-end;padding:14px 16px;border-top:1px solid rgba(142,160,255,.3)}
+
+    .corner-clock{position:fixed;right:14px;bottom:14px;background:rgba(15,20,50,.6);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);padding:12px 16px;border-radius:14px;font-size:28px;font-weight:900;letter-spacing:.5px;z-index:20}
+    input::placeholder, textarea::placeholder{ color:rgba(255,255,255,.75) }
+
+    .backdrop{display:none;position:fixed;inset:0;background:rgba(2,6,20,.6);backdrop-filter:blur(2px);z-index:10}
+    dialog[open]{display:block}
+  </style>
+</head>
+<body>
+  <div id="backdrop" class="backdrop"></div>
+  <header>
+    <div class="bar">
+      <h1>App de Ponche — Accesible</h1>
+      <div style="display:flex;gap:10px;align-items:center">
+        <input id="search" placeholder="🔎 Buscar por nombre" aria-label="Buscar por nombre" />
+        <button class="btn success" id="installBtn" title="Instalar app" style="display:none">📲 Instalar app</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="toolbar">
+      <button class="btn primary" id="btnAdd">➕ Nuevo estudiante</button>
+      <button class="btn" id="btnAllPDF">⬇️ PDF (todos)</button>
+      <div id="tabs" class="tabs" style="margin-left:auto"></div>
+    </div>
+
+    <div id="grid" class="grid"></div>
+    <div id="empty" class="empty" style="display:none">Sin perfiles. Crea uno con <b>Nuevo estudiante</b>.</div>
+  </div>
+
+  <div id="cornerClock" class="corner-clock">--:-- --</div>
+
+  <dialog id="modalStudent">
+    <div class="modal-header"><strong id="modalTitle">Nuevo estudiante</strong><button class="btn" data-close="modalStudent" aria-label="Cerrar">✖</button></div>
+    <form id="formStudent" class="modal-body">
+      <input type="hidden" name="id" />
+      <div><label for="stName">Nombre</label><input id="stName" name="name" required placeholder="Ej. Natalia" /></div>
+      <div><label for="stGroup">Grupo (para tabs)</label><input id="stGroup" name="group" placeholder="Ej. Grupo A / Grupo B" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div><label for="stStart">Hora inicio (24h)</label><input id="stStart" name="start" type="time" required /></div>
+        <div><label for="stEnd">Hora fin (24h)</label><input id="stEnd" name="end" type="time" required /></div>
+      </div>
+      <div><label for="stPhoto">Foto del perfil (opcional)</label><input id="stPhoto" name="photo" type="file" accept="image/*" /></div>
+    </form>
+    <div class="modal-actions"><button class="btn" data-close="modalStudent">Cancelar</button><button class="btn success" id="saveStudent">Guardar</button></div>
+  </dialog>
+
+  <dialog id="modalPunch">
+    <div class="modal-header"><strong id="punchTitle">Ponche</strong><button class="btn" data-close="modalPunch" aria-label="Cerrar">✖</button></div>
+    <div class="modal-body"><div id="punchInfo" class="chip"></div><label for="comment">Comentario (opcional)</label><textarea id="comment" placeholder="Ej. llegó con mamá / visita enfermería"></textarea></div>
+    <div class="modal-actions"><button class="btn" data-close="modalPunch">Cancelar</button><button class="btn success" id="confirmPunch">Confirmar</button></div>
+  </dialog>
+
+  <dialog id="modalHistory">
+    <div class="modal-header"><strong id="historyTitle">Historial</strong><button class="btn" data-close="modalHistory" aria-label="Cerrar">✖</button></div>
+    <div class="modal-body" id="historyBody"></div>
+    <div class="modal-actions"><button class="btn" id="btnHistoryClose" data-close="modalHistory">Cerrar</button></div>
+  </dialog>
+
+  <script>
+    (function(){
+      var supports = typeof window.HTMLDialogElement === 'function';
+      var backdrop = document.getElementById('backdrop');
+      function showModal(id){
+        var d=document.getElementById(id);
+        if(supports){ d.showModal(); }
+        else { d.setAttribute('open',''); backdrop.style.display='block'; }
+      }
+      function closeModal(id){
+        var d=document.getElementById(id);
+        if(supports){ d.close(); }
+        else { d.removeAttribute('open'); backdrop.style.display='none'; }
+      }
+      window.__dlg={showModal:showModal, closeModal:closeModal};
+      document.addEventListener('click', function(e){
+        var t=e.target;
+        if(t && t.getAttribute('data-close')){
+          closeModal(t.getAttribute('data-close'));
+        }
+      });
+    })();
+
+    function uuid(){
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      var dt=new Date().getTime();
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){
+        var r=(dt+Math.random()*16)%16|0; dt=Math.floor(dt/16);
+        return (c==='x'?r:(r&0x3|0x8)).toString(16);
+      });
+    }
+
+    if('serviceWorker' in navigator){
+      window.addEventListener('load', function(){
+        navigator.serviceWorker.register('./sw.js').catch(function(e){ console.warn('SW no registrado', e); });
+      });
+    }
+    var deferredPrompt=null; var installBtn=document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferredPrompt=e; installBtn.style.display='inline-block'; });
+    installBtn.addEventListener('click', function(){ if(!deferredPrompt) return; deferredPrompt.prompt(); deferredPrompt.userChoice.finally(function(){ deferredPrompt=null; installBtn.style.display='none'; }); });
+    window.addEventListener('appinstalled', function(){ installBtn.style.display='none'; });
+
+    var KEY='ponche_pwa_android_v7_1';
+    function load(){ try{ var raw=localStorage.getItem(KEY); return raw? JSON.parse(raw): {students:[], archives:[]}; }catch(e){ return {students:[], archives:[]}; } }
+    var state=load();
+    function save(){ localStorage.setItem(KEY, JSON.stringify(state)); render(); }
+
+    function pad(n){return ('0'+n).slice(-2)}
+    function to12h(date){ var h=date.getHours(); var m=pad(date.getMinutes()); var ampm=h>=12?'PM':'AM'; h=h%12; if(h===0) h=12; return h+':'+m+' '+ampm; }
+    function tick(){ document.getElementById('cornerClock').textContent=to12h(new Date()); }
+    setInterval(tick,1000); tick();
+
+    var collator=new Intl.Collator('es',{sensitivity:'base'});
+    function todayKey(d){ d=d||new Date(); return d.toISOString().slice(0,10); }
+    function fmtTime12(iso){ if(!iso) return '—'; var d=new Date(iso); return to12h(d); }
+    function placeholder(name){ var initials=(name||'?').trim().split(' ').map(function(w){return w[0]}).slice(0,2).join('').toUpperCase(); var svg="<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128'><rect width='100%' height='100%' fill='%231b2559'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Arial' font-size='54'>"+(initials||'?')+"</text></svg>"; return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg); }
+    function fileToDataURL(file, cb){ if(!file) return cb(null); var fr=new FileReader(); fr.onload=function(e){ cb(e.target.result); }; fr.onerror=function(){ cb(null); }; fr.readAsDataURL(file); }
+
+    var isMaster=false;
+    function requireMaster(){ if(isMaster) return true; var code=prompt('Código Maestro:'); if(code==='Maestro'){ isMaster=true; return true; } alert('Código incorrecto.'); return false; }
+
+    var grid=document.getElementById('grid'); var empty=document.getElementById('empty'); var search=document.getElementById('search'); var tabs=document.getElementById('tabs'); var activeGroup='Todos';
+
+    function renderTabs(){
+      tabs.innerHTML='';
+      var groups=[]; for(var i=0;i<state.students.length;i++){ var g=state.students[i].group; if(g && groups.indexOf(g)===-1) groups.push(g); }
+      groups.sort(collator.compare);
+      var all=['Todos'].concat(groups);
+      for(var j=0;j<all.length;j++){ (function(g){ var el=document.createElement('button'); el.className='tab'+(g===activeGroup?' active':''); el.textContent=g; el.onclick=function(){ activeGroup=g; render(); }; tabs.appendChild(el); })(all[j]); }
+    }
+
+    function getCounts(s){
+      var tardies=0,absences=0,presents=0;
+      var recs=s.records||[];
+      for(var i=0;i<recs.length;i++){ var r=recs[i]; if(r.absent) absences++; if(r.in && !r.absent) presents++; if((r.tardyMin||0)>0) tardies++; }
+      return {tardies:tardies,absences:absences,presents:presents};
+    }
+
+    function render(){
+      renderTabs();
+      var q=(search.value||'').toLowerCase().trim();
+      grid.innerHTML='';
+      var list=[];
+      for(var i=0;i<state.students.length;i++){ var s=state.students[i]; if(activeGroup!=='Todos' && (s.group||'')!==activeGroup) continue; if(s.name.toLowerCase().indexOf(q)===-1) continue; list.push(s); }
+      list.sort(function(a,b){ return collator.compare(a.name,b.name); });
+      empty.style.display=list.length? 'none':'block';
+      for(var k=0;k<list.length;k++){ grid.appendChild(cardEl(list[k])); }
+    }
+
+    function cardEl(s){
+      var card=document.createElement('details'); card.className='card '+(s.punchedIn? 'green':'red');
+      var sum=document.createElement('summary');
+      var img=document.createElement('img'); img.className='avatar'; img.alt=s.name; img.src=s.photo||placeholder(s.name);
+      var nm=document.createElement('div'); nm.className='name'; nm.textContent=s.name;
+      var light=document.createElement('span'); light.className='light '+(s.punchedIn? 'green':'red'); light.setAttribute('aria-label', s.punchedIn? 'En turno':'Fuera de turno');
+      var badge=document.createElement('div'); badge.className='badge'; badge.textContent=s.punchedIn? 'EN TURNO':'FUERA DE TURNO';
+      sum.appendChild(img); sum.appendChild(nm); sum.appendChild(light); sum.appendChild(badge);
+
+      var body=document.createElement('div'); body.className='details';
+      var meta=document.createElement('div'); meta.className='meta'; meta.textContent='Grupo: '+(s.group||'—')+' · Horario: '+(s.start||'--:--')+'–'+(s.end||'--:--');
+
+      var ops=document.createElement('div'); ops.className='ops';
+      var toggle=button(s.punchedIn? '🔴 Salida':'🟢 Entrada', function(){ openPunch(s, s.punchedIn? 'out':'in'); }); toggle.classList.add(s.punchedIn? 'danger':'success');
+      var absentBtn=button('🚫 Marcar Ausente', function(){ markAbsent(s); });
+      var histBtn=button('📜 Historial', function(){ openHistory(s); });
+      var editBtn=button('✏️ Editar', function(){ if(!requireMaster()) return; openStudentModal(s); });
+      var delBtn=button('🗑️ Eliminar', function(){ if(!requireMaster()) return; deleteStudent(s); }); delBtn.classList.add('danger');
+      ops.appendChild(toggle); ops.appendChild(absentBtn); ops.appendChild(histBtn); ops.appendChild(editBtn); ops.appendChild(delBtn);
+
+      var stats=document.createElement('div'); stats.className='ops'; var c=getCounts(s);
+      stats.innerHTML='<div class="chip">Ausentes: <b>'+c.absences+'</b></div><div class="chip">Presentes: <b>'+c.presents+'</b></div><div class="chip">Tardanzas: <b>'+c.tardies+'</b></div>';
+
+      body.appendChild(meta); body.appendChild(ops); body.appendChild(stats);
+      card.appendChild(sum); card.appendChild(body);
+      if(s.punchedIn) card.setAttribute('open','');
+      return card;
+    }
+
+    function button(t,fn){ var b=document.createElement('button'); b.className='btn'; b.textContent=t; b.onclick=fn; return b; }
+
+    var modalStudent=document.getElementById('modalStudent'); var formStudent=document.getElementById('formStudent');
+    document.getElementById('btnAdd').onclick=function(){ if(!requireMaster()) return; openStudentModal(); };
+    document.getElementById('saveStudent').onclick=saveStudent;
+
+    function openStudentModal(s){
+      formStudent.reset();
+      document.getElementById('modalTitle').textContent=s? 'Editar estudiante':'Nuevo estudiante';
+      formStudent.querySelector('[name=id]').value=(s&&s.id)||'';
+      formStudent.querySelector('[name=name]').value=(s&&s.name)||'';
+      formStudent.querySelector('[name=group]').value=(s&&s.group)||'';
+      formStudent.querySelector('[name=start]').value=(s&&s.start)||'';
+      formStudent.querySelector('[name=end]').value=(s&&s.end)||'';
+      formStudent.querySelector('[name=photo]').value='';
+      window.__dlg.showModal('modalStudent');
+    }
+
+    function saveStudent(){
+      var id=formStudent.querySelector('[name=id]').value || uuid();
+      var idx=-1; for(var i=0;i<state.students.length;i++){ if(state.students[i].id===id){ idx=i; break; } }
+      var file=formStudent.querySelector('[name=photo]').files[0];
+      fileToDataURL(file, function(photo){
+        var payload={
+          id:id,
+          name:formStudent.querySelector('[name=name]').value.trim(),
+          group:formStudent.querySelector('[name=group]').value.trim(),
+          start:formStudent.querySelector('[name=start]').value,
+          end:formStudent.querySelector('[name=end]').value,
+          photo: (photo if photo is not None else ((idx>-1 and state.students[idx].photo) or None)),
+          punchedIn: (idx>-1 and state.students[idx].punchedIn) or False,
+          records: (idx>-1 and (state.students[idx].records or [])) or []
+        };
+        if(idx>-1) state.students[idx]=payload; else state.students.push(payload);
+        save(); window.__dlg.closeModal('modalStudent');
+      });
+    }
+
+    function deleteStudent(s){
+      if(!confirm('¿Eliminar este perfil? Se conservará en archivos.')) return;
+      state.archives.push(JSON.parse(JSON.stringify(s)));
+      var list=[]; for(var i=0;i<state.students.length;i++){ if(state.students[i].id!==s.id) list.push(state.students[i]); }
+      state.students=list; save();
+    }
+
+    var punchInfo=document.getElementById('punchInfo'); var commentEl=document.getElementById('comment'); var confirmPunchBtn=document.getElementById('confirmPunch'); var pendingPunch=null;
+    function openPunch(s,type){
+      var now=new Date(); var parts=String(s.start||'00:00').split(':'), sh=+parts[0]||0, sm=+parts[1]||0; var start=new Date(now); start.setHours(sh,sm||0,0,0);
+      var tardyMin=0; if(type==='in' && now>start) tardyMin=Math.round((now-start)/60000);
+      document.getElementById('punchTitle').textContent=(type==='in'?'Entrada':'Salida')+' · '+s.name;
+      punchInfo.textContent = type==='in' ? (tardyMin>0? '⏱️ Tardanza: '+tardyMin+' min':'✅ A tiempo') : '⏳ Salida a las '+to12h(now);
+      commentEl.value=''; pendingPunch={studentId:s.id,type:type,tardyMin:tardyMin}; window.__dlg.showModal('modalPunch');
+    }
+    confirmPunchBtn.onclick=function(){
+      if(!pendingPunch) return;
+      var s=null; for(var i=0;i<state.students.length;i++){ if(state.students[i].id===pendingPunch.studentId){ s=state.students[i]; break; } }
+      var now=new Date(); var dKey=todayKey(now);
+      s.punchedIn = pendingPunch.type==='in';
+      if(!s.records) s.records=[];
+      var r=null; for(var j=0;j<s.records.length;j++){ if(s.records[j].date===dKey){ r=s.records[j]; break; } }
+      if(!r){ r={date:dKey}; s.records.push(r); }
+      if(pendingPunch.type==='in'){
+        r.in=now.toISOString(); r.tardyMin=pendingPunch.tardyMin; r.comment=(r.comment? r.comment+' | ':'') + (commentEl.value.trim()); r.absent=false;
+      }else{
+        r.out=now.toISOString(); r.comment=(r.comment? r.comment+' | ':'') + (commentEl.value.trim()); if(r.in){ r.durationMin=Math.max(0, Math.round((new Date(r.out)-new Date(r.in))/60000)); }
+      }
+      save(); window.__dlg.closeModal('modalPunch'); pendingPunch=null;
+    };
+
+    var historyBody=document.getElementById('historyBody'); var currentHistoryStudent=null;
+    function openHistory(s){ currentHistoryStudent=s; document.getElementById('historyTitle').textContent='Historial · '+s.name; buildHistoryUI(); window.__dlg.showModal('modalHistory'); }
+    function buildHistoryUI(){
+      var s=currentHistoryStudent; if(!s){ historyBody.innerHTML=''; return; }
+      var recs=(s.records||[]).slice().sort(function(a,b){ return a.date<b.date?1:-1; });
+      if(recs.length===0){ historyBody.innerHTML='<div class="meta">Sin registros aún.</div>'; return; }
+      historyBody.innerHTML='';
+      for(var i=0;i<recs.length;i++){ (function(r){
+        var row=document.createElement('div'); row.style.padding='10px'; row.style.border='1px solid rgba(142,160,255,.3)'; row.style.borderRadius='12px'; row.style.margin='6px 0';
+        var line=r.date+' | In: '+fmtTime12(r.in)+' · Out: '+fmtTime12(r.out)+' · Tarde: '+(r.tardyMin||0)+'m · Dur: '+(r.durationMin||0)+'m · '+(r.absent?'AUSENTE':'PRESENTE')+(r.comment? ' · '+r.comment:'');
+        var text=document.createElement('div'); text.textContent=line; row.appendChild(text);
+        var ops=document.createElement('div'); ops.style.display='flex'; ops.style.gap='8px'; ops.style.marginTop='8px';
+        var bEdit=button('✏️ Editar', function(){ if(!requireMaster()) return; editRecordUI(s,r); });
+        var bDel=button('🗑️ Borrar', function(){ if(!requireMaster()) return; deleteRecord(s,r); }); bDel.classList.add('danger');
+        ops.appendChild(bEdit); ops.appendChild(bDel); row.appendChild(ops);
+        historyBody.appendChild(row);
+      })(recs[i]); }
+    }
+    function editRecordUI(student, rec){
+      var wrap=document.createElement('div'); wrap.style.marginTop='10px'; wrap.style.padding='10px'; wrap.style.border='1px dashed rgba(142,160,255,.4)'; wrap.style.borderRadius='12px';
+      var dateLab=document.createElement('div'); dateLab.textContent='Fecha: '+rec.date; dateLab.style.marginBottom='8px';
+      var inEl=document.createElement('input'); inEl.type='time'; inEl.value= rec.in? new Date(rec.in).toISOString().slice(11,16):'';
+      var outEl=document.createElement('input'); outEl.type='time'; outEl.value= rec.out? new Date(rec.out).toISOString().slice(11,16):'';
+      var absentEl=document.createElement('input'); absentEl.type='checkbox'; absentEl.checked=!!rec.absent; var absentLbl=document.createElement('label'); absentLbl.textContent=' Ausente'; absentLbl.prepend(absentEl);
+      var commentEl=document.createElement('textarea'); commentEl.placeholder='Comentario'; commentEl.value=rec.comment||''; commentEl.style.height='90px';
+      var row1=document.createElement('div'); row1.style.display='grid'; row1.style.gridTemplateColumns='1fr 1fr'; row1.style.gap='8px'; row1.append('Entrada:',inEl,'Salida:',outEl);
+      var ops=document.createElement('div'); ops.style.display='flex'; ops.style.gap='8px'; ops.style.marginTop='8px';
+      var bSave=button('💾 Guardar', function(){ saveEditedRecord(student, rec, inEl.value, outEl.value, absentEl.checked, commentEl.value); window.__dlg.closeModal('modalHistory'); openHistory(student); }); bSave.classList.add('success');
+      var bCancel=button('Cancelar', function(){ window.__dlg.closeModal('modalHistory'); openHistory(student); });
+      ops.appendChild(bSave); ops.appendChild(bCancel);
+      wrap.appendChild(dateLab); wrap.appendChild(row1); wrap.appendChild(absentLbl); wrap.appendChild(commentEl); wrap.appendChild(ops);
+      historyBody.prepend(wrap);
+    }
+    function saveEditedRecord(student, rec, inHHMM, outHHMM, absent, comment){
+      var dateStr=rec.date;
+      function toISO(hhmm){ if(!hhmm) return null; var parts=hhmm.split(':'), h=+parts[0]||0, m=+parts[1]||0; var d=new Date(dateStr+'T00:00:00'); d.setHours(h,m,0,0); return d.toISOString(); }
+      rec.in=toISO(inHHMM); rec.out=toISO(outHHMM); rec.absent=!!absent; rec.comment=comment||'';
+      if(rec.in && rec.out){ rec.durationMin=Math.max(0, Math.round((new Date(rec.out)-new Date(rec.in))/60000)); }
+      if(rec.in){ var sp=(student.start||'00:00').split(':'), sh=+sp[0]||0, sm=+sp[1]||0; var start=new Date(dateStr+'T00:00:00'); start.setHours(sh,sm,0,0); rec.tardyMin=Math.max(0, Math.round((new Date(rec.in)-start)/60000)); } else { rec.tardyMin=null; }
+      save();
+    }
+    function deleteRecord(student, rec){
+      if(!confirm('¿Eliminar este registro?')) return;
+      var list=[]; var recs=student.records||[];
+      for(var i=0;i<recs.length;i++){ var r=recs[i]; if(!(r.date===rec.date && r.in===rec.in && r.out===rec.out && r.comment===rec.comment)){ list.push(r); } }
+      student.records=list; save(); buildHistoryUI();
+    }
+
+    document.getElementById('btnAllPDF').onclick=function(){
+      var jsPDF=window.jspdf.jsPDF; var doc=new jsPDF({unit:'pt',format:'a4'});
+      var margin=48; var y=margin; doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.text('Resumen de asistencia — TODOS', margin, y); y+=26;
+      var sorted=state.students.slice().sort(function(a,b){ return collator.compare(a.name,b.name); });
+      if(sorted.length===0){ doc.setFont('helvetica','normal'); doc.setFontSize(12); doc.text('No hay estudiantes.', margin, y); doc.save('resumen-todos.pdf'); return; }
+      for(var i=0;i<sorted.length;i++){ var s=sorted[i];
+        if(y>760){ doc.addPage(); y=margin; }
+        doc.setFont('helvetica','bold'); doc.setFontSize(14); var c=getCounts(s); doc.text(s.name+' — Grupo: '+(s.group||'—')+' · '+(s.start||'--:--')+'–'+(s.end||'--:--')+' · (Aus:'+c.absences+' / Pres:'+c.presents+' / Tar:'+c.tardies+')', margin, y); y+=18;
+        var recs=(s.records||[]).slice().sort(function(a,b){ return a.date<b.date?1:-1; });
+        if(recs.length===0){ doc.setFont('helvetica','normal'); doc.setFontSize(11); doc.text('Sin registros.', margin, y); y+=18; continue; }
+        doc.setFont('helvetica','normal'); doc.setFontSize(11);
+        for(var j=0;j<recs.length;j++){ var r=recs[j];
+          var line=r.date+' | In:'+fmtTime12(r.in)+' Out:'+fmtTime12(r.out)+' Tarde:'+(r.tardyMin||0)+'m Dur:'+(r.durationMin||0)+'m '+(r.absent?'· AUSENTE':'')+(r.comment? ' · '+r.comment:''); 
+          var split=doc.splitTextToSize(line, 515);
+          if(y+split.length*14>770){ doc.addPage(); y=margin; }
+          doc.text(split, margin, y); y+=split.length*14+6;
+        }
+        y+=8;
+      }
+      doc.save('resumen-todos.pdf');
+    };
+
+    search.addEventListener('input', render);
+
+    if(!state.students || state.students.length===0){
+      state.students=[
+        {id:uuid(),name:'Natalia',group:'Grupo A',start:'08:00',end:'09:00',photo:null,punchedIn:false,records:[{date:'2025-08-20',in:'2025-08-20T08:05:00',out:'2025-08-20T09:00:00',tardyMin:5,durationMin:55,absent:false,comment:'Llegó tarde'}]},
+        {id:uuid(),name:'Januel',group:'Grupo B',start:'08:00',end:'09:00',photo:null,punchedIn:true,records:[]}
+      ];
+      save();
+    } else { render(); }
+  </script>
+</body>
+</html>
